@@ -36,7 +36,7 @@ function applyEffects(s){
   notifyEl.dataset.id=n.id;notifyEl.querySelector('strong').textContent=n.title;notifyEl.querySelector('p').textContent=n.message;
   notifyEl.style.display='block';clearTimeout(notifyTimer);notifyTimer=setTimeout(()=>notifyEl.style.display='none',6500);
  }else if(!n){clearTimeout(notifyTimer);notifyEl.style.display='none';notifyEl.dataset.id='';}
- window.__ARG_PHASE2__?.apply?.(s);
+ window.__ARG_PHASE2__?.apply?.(s);window.__ARG_PHASE3__?.effects?.(s);
 }
 function render(items){
  if(!items)return;
@@ -44,6 +44,7 @@ function render(items){
   const el=byIndex.get(key);if(!el||!s)continue;
   if(s.c!==undefined&&typeof el.className==='string')el.className=s.c;
   if(s.st!==undefined)el.style.cssText=s.st;
+  if(s.hd!==undefined)el.hidden=s.hd;
   if(s.h!==undefined){if(s.h===null)el.removeAttribute('aria-hidden');else el.setAttribute('aria-hidden',s.h);}
   if(s.t!==undefined&&el.children.length===0)el.textContent=s.t;
   if(s.v!==undefined&&('value' in el)&&el.type!=='password')el.value=s.v;
@@ -81,7 +82,7 @@ function takeChanges(force=false){
   const o={};
   if(typeof el.className==='string')o.c=el.className;
   o.st=el.style?.cssText||'';
-  o.h=el.getAttribute('aria-hidden');
+  o.h=el.getAttribute('aria-hidden');o.hd=el.hidden;
   if(el.children.length===0&&(el.textContent||'').length<2500)o.t=el.textContent||'';
   if(el.matches?.('input:not([type=password]),textarea,select'))o.v=String(el.value||'').slice(0,500);
   if(el.scrollHeight>el.clientHeight+6)o.s=Math.round(el.scrollTop);
@@ -182,6 +183,7 @@ function remotePointer(c){
 function remoteCommand(c){
  if(!active)return;
  try{
+  if(c.type==='phase3'){window.__ARG_PHASE3__?.command?.(c);return;}
   if(c.type==='navigate')window.__ARG_LOCAL_CONTROLS__?.navigate?.(c.target);
   if(c.type==='pointer')remotePointer(c);
   if(c.type==='scroll'){

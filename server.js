@@ -21,6 +21,7 @@ let lastMirrorMap = {};
 let lastInfo = {power:true, unlocked:false, app:'bloqueio', chat:null};
 let effects = {message:null, void:null, notification:null, secret:false, crack:{level:0}, bug:null, cornersVoid:false, revision:0};
 let commandSeq=0;
+let argDecision=null;
 
 function json(res,status,data,headers={}) {
   if(res.writableEnded)return;
@@ -73,6 +74,7 @@ const server=http.createServer(async(req,res)=>{
   if(req.method==='GET'&&pathname===MASTER_ROUTE)return serveFile(res,'mestre.html');
   if(req.method==='GET'&&pathname==='/phase2.js')return serveFile(res,'phase2.js');
   if(req.method==='GET'&&pathname==='/phase2.css')return serveFile(res,'phase2.css');
+  if(req.method==='GET'&&pathname==='/phase3.js')return serveFile(res,'phase3.js');
   if(req.method==='GET'&&pathname==='/bridge.js')return serveFile(res,'bridge.js');
   if(req.method==='GET'&&pathname==='/mestre.js')return serveFile(res,'mestre.js');
   if(req.method==='GET'&&pathname==='/health')return json(res,200,{ok:true});
@@ -153,6 +155,13 @@ const server=http.createServer(async(req,res)=>{
    emitMaster('canvas',{id:data.id,src:data.src});
    return json(res,200,{ok:true});
   }
+  if(req.method==='POST'&&pathname==='/api/player/decision'){
+   if(!playerId(req)||!playerOk(req)||!isLocalOrigin(req))return json(res,403,{error:'Sessão não ativa'});
+   const data=await readBody(req,3000);const text=String(data.text||'').trim().slice(0,500);
+   if(argDecision)return json(res,409,{error:'A decisão já foi registrada.'});
+   if(!text)return json(res,400,{error:'Escreva algo.'});
+   argDecision={text,at:Date.now()};emitMaster('activity',{event:'DECISÃO FINAL: '+text,at:argDecision.at});return json(res,200,{ok:true});
+  }
   if(req.method==='POST'&&pathname==='/api/player/event'){
    if(!playerOk(req))return json(res,403,{error:'Sessão não ativa'});
    const data=await readBody(req,1500);
@@ -164,8 +173,13 @@ const server=http.createServer(async(req,res)=>{
    if(!isLocalOrigin(req))return json(res,403,{error:'Origem inválida'});
    const body=await readBody(req,20000);
    const type=String(body.type||'');
-   if(!['navigate','pointer','type','scroll','message','void','notification','clear-all','glitch','secret','crack','bug','break-all','repair'].includes(type))return json(res,400,{error:'Comando inválido'});
+   if(!['navigate','pointer','type','scroll','message','void','notification','clear-all','glitch','secret','crack','bug','break-all','repair','phase3'].includes(type))return json(res,400,{error:'Comando inválido'});
    const command={id:++commandSeq,type};
+   if(type==='phase3'){
+    const action=String(body.action||'');
+    if(!['arm','call','speech','end','reboot','install','radio','unlock','open','reset-call'].includes(action))return json(res,400,{error:'Ação inválida'});
+    command.action=action;command.text=String(body.text||'').slice(0,700);command.mode=['text','voice','both'].includes(body.mode)?body.mode:'both';command.number=String(body.number||'Desconhecido').slice(0,28);command.target=String(body.target||'').slice(0,18);
+   }
    if(type==='navigate'){
     if(!['home','lock','settings','phone','gallery','sinaiszap','google','calculator'].includes(body.target))return json(res,400,{error:'Tela inválida'});
     command.target=body.target;

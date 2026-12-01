@@ -228,5 +228,18 @@ $('preview-expand')?.addEventListener('click',()=>{
 document.addEventListener('keydown',ev=>{
  if(ev.key==='Escape'&&$('preview-card')?.classList.contains('expanded'))$('preview-expand')?.click();
 });
+const p3=(action,extra={})=>send({type:'phase3',action,...extra},'Comando enviado: '+action);
+$('p3-arm').onclick=()=>p3('arm',{number:$('p3-number').value});
+$('p3-call').onclick=()=>p3('call',{number:$('p3-number').value});
+$('p3-speak').onclick=()=>{const text=$('p3-text').value.trim();if(text)p3('speech',{text,mode:$('p3-mode').value});};
+$('p3-end').onclick=()=>p3('end');
+$('p3-reset-call').onclick=()=>p3('reset-call');
+$('p3-install').onclick=()=>p3('install');
+$('p3-reboot').onclick=()=>p3('reboot');
+$('p3-game').onclick=()=>p3('open',{target:'game'});
+$('p3-radio').onclick=()=>p3('open',{target:'radio'});
+$('p3-notes').onclick=()=>p3('open',{target:'notes'});
+$('p3-radio-send').onclick=()=>{const text=$('p3-frequency-text').value.trim();if(text)p3('radio',{text});};
+$('p3-unlock').onclick=()=>p3('unlock',{target:$('p3-unlock-target').value});
 check();
 })();
