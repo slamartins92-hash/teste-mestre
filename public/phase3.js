@@ -50,7 +50,7 @@ for(const [id,msgs] of Object.entries(hiddenMessages)){
 const body=id==='03'?$('sinaiszap-mom-body'):$('sinaiszap-extra-'+id);if(!body)continue;
 const sep=document.createElement('div');sep.className='p3-recovered';sep.id='p3-restored-'+id;sep.hidden=store.get('unlock-'+id)!=='1';const date=document.createElement('div');date.className='sinaiszap-chat-date';date.textContent=msgs[0][0]+' · mensagens recuperadas';sep.append(date);msgs.forEach(x=>bubble(sep,x[1],x[2]));body.append(sep);
 }
-const v4body=document.createElement('div');v4body.id='p3-v4-body';v4body.className='sinaiszap-chat-body';v4body.hidden=true;const vdate=document.createElement('div');vdate.className='sinaiszap-chat-date';vdate.textContent='Setembro de 2025 · mensagens recuperadas';v4body.append(vdate);bubble(v4body,'Kaio','Você tá bem?');bubble(v4body,'V4','tô bem sim');bubble(v4body,'Kaio','Depois do que aconteceu no laboratório?');bubble(v4body,'V4','sim. a gente precisa conversar depois.');extra?.append(v4body);
+const v4body=document.createElement('div');v4body.id='p3-v4-body';v4body.className='sinaiszap-chat-body';v4body.hidden=true;const vdate=document.createElement('div');vdate.className='sinaiszap-chat-date';vdate.textContent='Nenhuma mensagem disponível';v4body.append(vdate);extra?.append(v4body);
 const bases=['04','05','06','07'].map(n=>$('sinaiszap-extra-'+n)).filter(Boolean);
 function hideBases(){bases.forEach(b=>b.hidden=true);v4body.hidden=true;}
 let seen=new Set(),armed=false,callNumber='Desconhecido',called=false,damage=0,secret=false,callTimer=null,callActive=false,callQueue=[],meloTimer=[],meloCorrupt=store.get('melo')==='1';
