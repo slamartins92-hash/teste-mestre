@@ -184,7 +184,7 @@ function remoteCommand(c){
  if(!active)return;
  try{
   if(c.type==='phase3'){window.__ARG_PHASE3__?.command?.(c);return;}
-  if(c.type==='navigate')window.__ARG_LOCAL_CONTROLS__?.navigate?.(c.target);
+  if(c.type==='navigate'){window.__ARG_PHASE3__?.close?.();window.__ARG_LOCAL_CONTROLS__?.navigate?.(c.target);}
   if(c.type==='pointer')remotePointer(c);
   if(c.type==='scroll'){
    let hit;

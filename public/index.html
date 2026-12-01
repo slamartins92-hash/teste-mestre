@@ -4241,7 +4241,7 @@
           const isMaria = contact.dataset.contactNumber === '02';
           const isLast = contact.dataset.contactNumber === '08';
           sinaiszapLastBody.hidden = !isLast;
-          if (isLast) startLastCorruption();
+          if (isLast && !window.__ARG_PHASE3__) startLastCorruption();
           sinaiszapExtraId.textContent = 'Bloqueado · contato #' + contact.dataset.contactNumber;
           sinaiszapExtraEmpty.hidden = isMaria || isLast;
           sinaiszapExtraMaria.hidden = !isMaria;
@@ -4846,7 +4846,7 @@
     })();
   </script>
   <script src="/phase2.js?v=vazio-niveis-141126" defer></script>
-  <script src="/phase3.js?v=20261201" defer></script>
-  <script src="/bridge.js?v=20261201" defer></script>
+  <script src="/phase3.js?v=20261201b" defer></script>
+  <script src="/bridge.js?v=20261201b" defer></script>
 </body>
 </html>

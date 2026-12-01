@@ -18,6 +18,7 @@ const black=document.createElement('div');black.className='p3-black';black.hidde
 const warning=document.createElement('div');warning.id='p3-warning';warning.className='p3-black';warning.hidden=true;warning.style.background='#000b';warning.textContent='Conversa pessada de mais';glass.append(warning);
 const zap=$('sinaiszap-screen'),extra=$('sinaiszap-extra-chat'),list=zap?.querySelector('.sinaiszap-contact-list');
 const melo=list?.querySelector('[data-contact-number="08"]');
+const lastPhoto=zap?.querySelector('.sinaiszap-last-photo');if(lastPhoto&&melo?.querySelector('img'))lastPhoto.src=melo.querySelector('img').src;
 const hiddenMessages={
 '03':[['18/09/2025','Mãe','Se precisar conversar, me chama.'],['18/09/2025','Kaio','tá bom mãe']],
 '04':[['10/09/2025','Contato #04','tu conseguiu achar o arquivo?'],['10/09/2025','Kaio','ainda não. depois te falo']],
@@ -39,13 +40,13 @@ function unlock(id){if(!hiddenMessages[id])return;store.set('unlock-'+id,'1');co
 function corruptMelo(){if(!melo)return;meloCorrupt=true;store.set('melo','1');melo.classList.add('p3-melo-glitch');$('p3-melo-name').textContent='M▓l░';$('p3-melo-preview').textContent='▒▒▒▒▒▒▒';list?.append(melo)}
 if(meloCorrupt&&!mirror)corruptMelo();
 function clearMelo(){meloTimer.forEach(clearTimeout);meloTimer=[];warning.hidden=true;}
-list?.querySelectorAll('[data-contact-number]').forEach(el=>el.addEventListener('click',()=>{hideBases();const id=el.dataset.contactNumber;
+list?.querySelectorAll('[data-contact-number]').forEach(el=>el.addEventListener('click',()=>{if(!zap?.classList.contains('is-open')||device.classList.contains('off'))return;hideBases();const id=el.dataset.contactNumber;
 if(['04','05','06','07'].includes(id)){const b=$('sinaiszap-extra-'+id);if(b){$('sinaiszap-extra-empty').hidden=true;$('sinaiszap-extra-maria').hidden=true;$('sinaiszap-last-body').hidden=true;b.hidden=false;b.scrollTop=0;}}
 if(id==='08'){if(meloCorrupt){$('sinaiszap-extra-back')?.click();return;}clearMelo();const title=extra?.querySelector('.sinaiszap-chat-identity strong');if(title)title.textContent='Melo';const av=extra?.querySelector('.sinaiszap-blocked-avatar');if(av){av.style.backgroundImage='url("'+melo.querySelector('img').src+'")';av.style.backgroundSize='cover';av.style.color='transparent';}
 meloTimer.push(setTimeout(()=>window.__ARG_PHASE2__?.pulseGlitch?.(),1900),setTimeout(()=>{warning.hidden=false;window.__ARG_PHASE2__?.pulseGlitch?.()},2600),setTimeout(()=>{warning.hidden=true;black.hidden=false;$('p3-black-message').textContent='';$('sinaiszap-extra-back')?.click();corruptMelo();},4300),setTimeout(()=>{black.hidden=true;list?.scrollTo(0,list.scrollHeight);},6300));}
 }));
 const clearAvatar=()=>{const av=extra?.querySelector('.sinaiszap-blocked-avatar');if(av){av.style.backgroundImage='';av.style.backgroundSize='';av.style.color='';}const title=extra?.querySelector('.sinaiszap-chat-identity strong');if(title)title.textContent='Contato bloqueado'};
-$('sinaiszap-extra-back')?.addEventListener('click',()=>{hideBases();clearAvatar();if(!warning.hidden)clearMelo();maybeCall()});
+$('sinaiszap-extra-back')?.addEventListener('click',()=>{hideBases();clearAvatar();if(!black.hidden||meloCorrupt){}else clearMelo();maybeCall()});
 zap?.querySelector('[data-contact-number="02"]')?.addEventListener('click',()=>{hideBases();seen.add('Maria');activity('Maria aberta');maybeCall()});
 $('arg-v4')?.addEventListener('click',()=>{hideBases();$('sinaiszap-extra-empty').hidden=true;$('sinaiszap-last-body').hidden=true;v4body.hidden=false;seen.add('V4');activity('V4 aberta');maybeCall()});
 function maybeCall(){if(mirror||!armed||called||!secret||damage<1||!seen.has('Maria')||!seen.has('V4')||extra?.classList.contains('is-open'))return;clearTimeout(callTimer);callTimer=setTimeout(()=>{if(armed&&!called&&secret&&damage>0&&!extra?.classList.contains('is-open'))startCall(callNumber)},2000)}
@@ -66,7 +67,7 @@ function endCall(){call.hidden=true;callActive=false;callQueue=[];stopRing();can
 $('p3-answer').onclick=()=>{audioReady();stopRing();callActive=true;$('p3-answer').hidden=true;$('p3-call-state').textContent='Em chamada';activity('Ligação final atendida');callQueue.splice(0).forEach(deliver)};
 $('p3-hang').onclick=endCall;
 let current='',gameTimer=null,points=0,target=-1,playing=false;
-function close(){app.hidden=true;current='';stopRadio();stopGame();}
+function close(){app.hidden=true;stopRadio();stopGame();current='';}
 function open(which){if(mirror)return;close();window.__ARG_LOCAL_CONTROLS__?.navigate?.('home');if(which==='notes')install();current=which;app.hidden=false;$('p3-title').textContent={game:'Joguinho',radio:'Rádio',notes:'Minhas notas'}[which];['game','radio','notes'].forEach(k=>$('p3-pane-'+k).hidden=k!==which);if(which==='notes')notesList();activity('Aplicativo: '+which)}
 $('p3-back').onclick=close;
 $('p3-launch-game').onclick=()=>open('game');$('p3-launch-radio').onclick=()=>open('radio');$('p3-launch-notes').onclick=()=>open('notes');
@@ -90,5 +91,5 @@ $('p3-decision-confirm').onclick=async()=>{const text=$('p3-write-text').value.t
 const history=document.querySelector('.zoogle-history-list');const numbers={'4813':'03','6204':'04','8505':'05','4606':'06','7307':'07'};
 if(history){for(const [number,id] of Object.entries(numbers)){const li=document.createElement('li');li.className='p3-history-btn';li.textContent='como recuperar arquivo '+id+' — '+number;history.append(li)}const li=document.createElement('li');li.className='p3-history-btn';li.textContent='frequência sem sinal — 9137';history.append(li);const dl=document.createElement('li');dl.style.listStyle='none';const b=document.createElement('button');b.className='p3-history-btn';b.id='p3-download';b.textContent='Notas — arquivo de instalação salvo';b.onclick=()=>{install();b.textContent='Notas instalado';activity('Diário instalado')};dl.append(b);history.append(dl)}
 window.__ARG_PHASE3__={close,dial(number){if(mirror)return false;if(numbers[number]){unlock(numbers[number]);const i=$('dialer-info');i.textContent='Registro recuperado';i.classList.add('visible');audioReady();return true}if(number==='9137'){morse();const i=$('dialer-info');i.textContent='Sinal desconhecido';i.classList.add('visible');return true}return false},effects(s){secret=!!s.secret;damage=Number(s.crack?.level)||0;maybeCall()},command(c){if(mirror)return;switch(c.action){case'arm':armed=true;callNumber=c.number;maybeCall();break;case'call':startCall(c.number);break;case'speech':if(!call.hidden)deliver(c);break;case'end':endCall();break;case'reboot':reboot();break;case'install':install();break;case'radio':radioText=c.text;break;case'unlock':unlock(c.target);break;case'open':if(['notes','radio','game'].includes(c.target))open(c.target);break;case'reset-call':called=false;armed=false;seen.clear();endCall();break}}};
-if(!mirror){new MutationObserver(()=>{if(device.classList.contains('off')){close();if(!call.hidden)endCall()}}).observe(device,{attributes:true,attributeFilter:['class']})}
+if(!mirror){new MutationObserver(()=>{if(device.classList.contains('off')){close();clearMelo();black.hidden=true;if(!call.hidden)endCall()}}).observe(device,{attributes:true,attributeFilter:['class']})}
 })();
