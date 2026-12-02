@@ -316,6 +316,45 @@ async function api(req,res,p,params){
   if(!s)return error(res,'Faça login para continuar.',401);
   const u=s.user;
 
+
+  // Fichas experimentais: permissões e dados privados, separados dos objetos enviados no bootstrap.
+  if(p==='/api/rpg-sheets'&&(method==='GET'||method==='POST')){
+    const b=method==='POST'?await body(req,1000000):{serverId:params.get('serverId'),targetId:params.get('targetId')};
+    const sv=db.servers.find(x=>x.id===b.serverId&&x.members?.[u.id]);
+    if(!sv)return error(res,'Servidor indisponível.',403);
+    const master=sv.members[u.id]==='mestre';
+    db.rpgSheets ||= {};
+    const store=db.rpgSheets[sv.id] ||= {grants:{},sheets:{}};
+    const enabled=master||store.grants[u.id]===true;
+    if(method==='GET'&&!b.targetId)return tokenize(res,master?{enabled:true,grants:store.grants}:{enabled});
+    if(!enabled)return error(res,'O Mestre ainda não habilitou sua ficha.',403);
+    const target=b.targetId||u.id;
+    if(!Object.hasOwn(sv.members,target)||(!master&&target!==u.id))return error(res,'Acesso à ficha negado.',403);
+    if(method==='GET')return tokenize(res,{sheet:store.sheets[target]||null});
+    if(b.action==='grant'){
+      if(!master||sv.members[target]==='mestre'||typeof b.enabled!=='boolean')return error(res,'Somente o Mestre pode habilitar fichas de Players.',403);
+      if(b.enabled)store.grants[target]=true;else delete store.grants[target];
+      await persistImmediate();
+      sendTo(target,'rpg-sheet-permission',{serverId:sv.id,enabled:b.enabled});
+      return tokenize(res,{ok:true});
+    }
+    if(b.action!=='save'||!b.sheet||typeof b.sheet!=='object'||Array.isArray(b.sheet))return error(res,'Ficha inválida.',400);
+    const raw=b.sheet, validClasses={Combatente:['Atirador','Brutamontes','Guardião','Berserker'],Investigador:['Detetive','Estrategista','Infiltrador','Pesquisador'],Ocultista:['Conjurador','Condutor','Decifrador','Sacrificador'],Suporte:['Médico','Protetor','Âncora','Estabilizador','Catalisador'],Manipulador:['Ilusionista','Invasor','Distorcedor','Carcereiro']};
+    if(!Object.hasOwn(validClasses,raw.classe)||!validClasses[raw.classe].includes(raw.trilha))return error(res,'Classe ou trilha inválida.');
+    const num=(n,min,max,def)=>Number.isFinite(Number(n))?Math.max(min,Math.min(max,Math.trunc(Number(n)))):def;
+    const str=(x,max)=>typeof x==='string'?x.slice(0,max):'';
+    const av=raw.attrs;
+    if(!Array.isArray(av)||av.length!==7||av.some(n=>!Number.isInteger(n)||n<0||n>5)||av.filter(n=>n===0).length>1||av.reduce((a,b)=>a+b,0)>17)return error(res,'Atributos inválidos.');
+    const pvmax=num(raw.pvmax,1,999,24);
+    const clean={name:str(raw.name,120),photo:/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(raw.photo||'')?str(raw.photo,700000):'',classe:raw.classe,trilha:raw.trilha,origem:str(raw.origem,180),elemento:raw.classe==='Manipulador'?'Luz':['Nenhum','Sangue','Morte','Conhecimento','Energia','Medo'].includes(raw.elemento)?raw.elemento:'Nenhum',idc:num(raw.idc,0,100,0),pvmax,pv:num(raw.pv,0,pvmax,pvmax),san:num(raw.san,0,30,20),pe:num(raw.pe,0,30,30),attrs:av,skills:{},notes:str(raw.notes,30000),conditions:str(raw.conditions,1000),defense:str(raw.defense,100),items:{}};
+    const skills='Atletismo,Luta,Acrobacia,Furtividade,Iniciativa,Reflexos,Pilotagem,Atualidades,Ciências,Investigação,Medicina,Ocultismo,Sobrevivência,Tecnologia,Tática,Fortitude,Resistência,Adestramento,Artes,Diplomacia,Enganação,Intimidação,Intuição,Percepção,Religião,Liderança,Vontade,Defesa Mental,Lucidez,Domínio Mental,Concentração,Pontaria,Ladinagem,Manuseio'.split(',');
+    for(const sk of skills)if([0,2,5,10,15].includes(raw.skills?.[sk]))clean.skills[sk]=raw.skills[sk];
+    for(const type of ['Equipamentos','Rituais','Habilidades'])clean.items[type]=Array.isArray(raw.items?.[type])?raw.items[type].slice(0,100).map(x=>({name:str(x?.name,150),note:str(x?.note,5000)})):[];
+    store.sheets[target]=clean;
+    await persistImmediate();
+    return tokenize(res,{ok:true});
+  }
+
   // Personagens da Sessão: membros leem, somente Mestre altera. Não modifica voz, perfis ou mensagens.
   if(p==='/api/session-characters'&&(method==='GET'||method==='POST')){
     const b=method==='POST'?await body(req,10000):{serverId:params.get('serverId')};
@@ -644,6 +683,11 @@ const app=http.createServer(async(req,res)=>{
     if(pathname.startsWith('/api/'))return await api(req,res,pathname,url.searchParams);
     if(req.method!=='GET'&&req.method!=='HEAD')return error(res,'Método indisponível.',405);
     if(pathname.includes('..'))return error(res,'Caminho inválido.',400);
+    if(pathname==='/'&&req.method==='GET'){
+      const html=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});
+      return res.end(html.replace('</body>','<script src="/rpg-sheets-test.js"></script></body>'));
+    }
     return serveFile(req,res,pathname);
   }catch(e){console.error('Erro:',e.message);if(!res.headersSent)return error(res,e.message||'Erro interno.',e.status||500);}
 });
